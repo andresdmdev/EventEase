@@ -1,0 +1,103 @@
+@page "/"
+@inject EventService EventService
+
+<PageTitle>EventEase - Browse Events</PageTitle>
+
+<div class="container my-5">
+    <div class="text-center mb-5">
+        <h1 class="display-4 fw-bold">Upcoming Events</h1>
+        <p class="lead text-muted">Discover and register for amazing events near you</p>
+        @if (events?.Count > 0)
+        {
+            <p class="text-muted"><small>@events.Count events loaded in @loadTimeMs ms</small></p>
+        }
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Loading events...</p>
+        </div>
+    }
+    else if (events == null || events.Count == 0)
+    {
+        <div class="text-center py-5">
+            <h3 class="text-muted">No events available</h3>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @foreach (var evt in PaginatedEvents)
+            {
+                <div class="col">
+                    <EventCard Event="evt" @key="evt.Id" />
+                </div>
+            }
+        </div>
+        
+        @if (TotalPages > 1)
+        {
+            <nav class="mt-4" aria-label="Event pagination">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => GoToPage(1)" disabled="@(CurrentPage == 1)">First</button>
+                    </li>
+                    <li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => GoToPage(CurrentPage - 1)" disabled="@(CurrentPage == 1)">Previous</button>
+                    </li>
+                    
+                    @for (int i = Math.Max(1, CurrentPage - 2); i <= Math.Min(TotalPages, CurrentPage + 2); i++)
+                    {
+                        <li class="page-item @(i == CurrentPage ? "active" : "")">
+                            <button class="page-link" @onclick="() => GoToPage(i)">@i</button>
+                        </li>
+                    }
+                    
+                    <li class="page-item @(CurrentPage == TotalPages ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => GoToPage(CurrentPage + 1)" disabled="@(CurrentPage == TotalPages)">Next</button>
+                    </li>
+                    <li class="page-item @(CurrentPage == TotalPages ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => GoToPage(TotalPages)" disabled="@(CurrentPage == TotalPages)">Last</button>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>
+
+@code {
+    private List<Event>? events;
+    private bool isLoading = true;
+    private int currentPage = 1;
+    private const int pageSize = 12;
+    private double loadTimeMs;
+
+    private int TotalPages => events == null ? 0 : (int)Math.Ceiling(events.Count / (double)pageSize);
+    private int CurrentPage 
+    { 
+        get => currentPage;
+        set => currentPage = Math.Clamp(value, 1, TotalPages);
+    }
+
+    private List<Event> PaginatedEvents => events == null 
+        ? new List<Event>() 
+        : events.Skip((CurrentPage - 1) * pageSize).Take(pageSize).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        events = await EventService.GetAllEventsAsync();
+        stopwatch.Stop();
+        loadTimeMs = stopwatch.Elapsed.TotalMilliseconds;
+        isLoading = false;
+    }
+
+    private void GoToPage(int page)
+    {
+        CurrentPage = Math.Clamp(page, 1, TotalPages);
+    }
+}

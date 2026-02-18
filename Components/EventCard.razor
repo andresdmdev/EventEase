@@ -1,0 +1,70 @@
+@inject NavigationManager Navigation
+
+@if (Event == null)
+{
+    <div class="card h-100 shadow-sm">
+        <div class="card-body">
+            <p class="text-muted">Event data unavailable</p>
+        </div>
+    </div>
+}
+else if (!IsValidEvent())
+{
+    <div class="card h-100 shadow-sm">
+        <div class="card-body">
+            <p class="text-danger">Invalid event data</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card h-100 shadow-sm event-card">
+        <img src="@Event.ImageUrl" class="card-img-top" alt="@Event.Name" loading="lazy">
+        <div class="card-body">
+            <span class="badge bg-primary mb-2">@Event.Category</span>
+            <h5 class="card-title">@Event.Name</h5>
+            <p class="card-text text-muted mb-1">
+                <i class="bi bi-calendar"></i> @Event.Date.ToString("MMM dd, yyyy")
+            </p>
+            <p class="card-text text-muted mb-2">
+                <i class="bi bi-geo-alt"></i> @Event.Location
+            </p>
+            <p class="card-text">
+                <strong class="text-success">$@Event.Price.ToString("F2")</strong>
+                <span class="text-muted ms-2">(@Event.RegisteredCount / @Event.Capacity registered)</span>
+            </p>
+            <div class="d-grid gap-2">
+                <button class="btn btn-outline-primary" @onclick="ViewDetails">
+                    View Details
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Event? Event { get; set; }
+
+    private bool IsValidEvent()
+    {
+        if (Event == null) return false;
+        if (Event.Id <= 0) return false;
+        if (string.IsNullOrWhiteSpace(Event.Name)) return false;
+        if (string.IsNullOrWhiteSpace(Event.Location)) return false;
+        if (Event.Date == default) return false;
+        if (Event.Price < 0) return false;
+        if (Event.Capacity <= 0) return false;
+        if (Event.RegisteredCount < 0) return false;
+        if (Event.RegisteredCount > Event.Capacity) return false;
+        return true;
+    }
+
+    private void ViewDetails()
+    {
+        if (Event != null && Event.Id > 0)
+        {
+            Navigation.NavigateTo($"/event/{Event.Id}");
+        }
+    }
+}
